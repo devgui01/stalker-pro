@@ -1,0 +1,17 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# stalker-pro-stop — encerra o runner e remove a notificação fixa.
+set -u
+
+if pkill -f "/.stalker-pro/app.py" >/dev/null 2>&1; then
+    echo "Processo encerrado."
+else
+    echo "Nada estava rodando."
+fi
+
+if command -v termux-notification-remove >/dev/null 2>&1; then
+    termux-notification-remove stalker-pro >/dev/null 2>&1 || true
+fi
+if command -v termux-wake-unlock >/dev/null 2>&1; then
+    termux-wake-unlock >/dev/null 2>&1 || true
+fi
+exit 0

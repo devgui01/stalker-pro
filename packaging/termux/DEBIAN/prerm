@@ -1,0 +1,11 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# prerm — roda antes de remover/desinstalar.
+# Encerra o que estiver rodando e apaga a notificação, para não deixar lixo.
+pkill -f "/.stalker-pro/app.py" >/dev/null 2>&1 || true
+if command -v termux-notification-remove >/dev/null 2>&1; then
+    termux-notification-remove stalker-pro >/dev/null 2>&1 || true
+fi
+if command -v termux-wake-unlock >/dev/null 2>&1; then
+    termux-wake-unlock >/dev/null 2>&1 || true
+fi
+exit 0

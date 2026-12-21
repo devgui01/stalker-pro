@@ -1,0 +1,56 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# stalker-pro — executa o script do próprio usuário, em primeiro plano,
+# com aviso VISÍVEL na barra de notificações.
+set -u
+
+HOME_DIR="${HOME:-/data/data/com.termux/files/home}"
+APP_DIR="$HOME_DIR/.stalker-pro"
+APP="${1:-$APP_DIR/app.py}"
+
+if [ ! -f "$APP" ]; then
+    echo "Não encontrei o script: $APP"
+    echo "Coloque o seu código em $APP_DIR/app.py (ou passe o caminho como argumento)."
+    exit 1
+fi
+
+mkdir -p "$APP_DIR/logs"
+LOG="$APP_DIR/logs/$(date +%Y%m%d-%H%M%S).log"
+
+# mantém a CPU acordada enquanto roda (recurso visível do Termux, nada oculto)
+if command -v termux-wake-lock >/dev/null 2>&1; then
+    termux-wake-lock >/dev/null 2>&1 || true
+fi
+
+# notificação fixa: o usuário vê que está rodando e como parar
+if command -v termux-notification >/dev/null 2>&1; then
+    termux-notification --id stalker-pro \
+        --title "Stalker Pro em execução" \
+        --content "Parar: abra o Termux e rode stalker-pro-stop" \
+        --ongoing --priority low >/dev/null 2>&1 || true
+fi
+
+encerrar() {
+    if command -v termux-notification-remove >/dev/null 2>&1; then
+        termux-notification-remove stalker-pro >/dev/null 2>&1 || true
+    fi
+    if command -v termux-wake-unlock >/dev/null 2>&1; then
+        termux-wake-unlock >/dev/null 2>&1 || true
+    fi
+    echo ""
+    echo "Encerrado. Log salvo em $LOG"
+    exit 0
+}
+trap encerrar INT TERM
+
+echo "Stalker Pro — iniciando $(date '+%d/%m/%Y %H:%M:%S')"
+echo "script: $APP"
+echo "log   : $LOG"
+echo "parar : Ctrl+C aqui ou 'stalker-pro-stop' em outro terminal"
+echo "-----------------------------------------------"
+
+set +e
+python "$APP" "${@:2}" 2>&1 | tee -a "$LOG"
+CODIGO=${PIPESTATUS[0]}
+set -e
+
+encerrar

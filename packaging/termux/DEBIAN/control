@@ -1,0 +1,18 @@
+Package: stalker-pro
+Version: 0.1.0
+Section: utils
+Priority: optional
+Architecture: all
+Depends: python
+Recommends: termux-api
+Installed-Size: 28
+Maintainer: Kauan Silva <devgui01@users.noreply.github.com>
+Homepage: https://github.com/devgui01/stalker-pro
+Description: Runner local do Stalker Pro para o proprio aparelho
+ Executa um script Python que VOCE coloca em ~/.stalker-pro/app.py,
+ com aviso visivel e permanente na barra de notificacoes e comando
+ de parada imediato.
+ .
+ Sem ocultacao: nao altera .bashrc, nao inicia sozinho, nao roda em
+ segundo plano escondido e nao grava nada fora de ~/.stalker-pro.
+ Feito para estudar empacotamento .deb no Termux.

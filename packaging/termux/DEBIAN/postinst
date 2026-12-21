@@ -1,0 +1,48 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# postinst — roda depois de instalar.
+# Só cria a pasta de trabalho, grava as instruções e mostra um aviso VISÍVEL.
+# Nada de auto-start, nada de .bashrc, nada escondido.
+set -e
+
+HOME_DIR="${HOME:-/data/data/com.termux/files/home}"
+APP_DIR="$HOME_DIR/.stalker-pro"
+
+mkdir -p "$APP_DIR/logs"
+
+cat > "$APP_DIR/LEIA-ME.txt" <<'TXT'
+STALKER PRO — runner local
+
+1. Coloque o seu script Python em:
+       ~/.stalker-pro/app.py
+
+2. Para rodar (fica em primeiro plano, mostrando log na tela):
+       stalker-pro
+
+   Para rodar outro arquivo:
+       stalker-pro ~/caminho/script.py
+
+3. Para parar:
+       stalker-pro-stop
+   (Ctrl+C na tela também para.)
+
+O que este pacote NÃO faz:
+  - não altera ~/.bashrc nem qualquer arquivo de inicialização;
+  - não inicia sozinho quando o Termux abre ou o celular liga;
+  - não esconde processo, notificação ou arquivos;
+  - não grava nada fora de ~/.stalker-pro.
+TXT
+
+if command -v termux-notification >/dev/null 2>&1; then
+    termux-notification --id stalker-pro --title "Stalker Pro instalado" \
+        --content "Rodar: stalker-pro  |  Parar: stalker-pro-stop" \
+        --priority low >/dev/null 2>&1 || true
+fi
+
+echo ""
+echo "Stalker Pro instalado."
+echo "  app  : $APP_DIR/app.py"
+echo "  rodar: stalker-pro"
+echo "  parar: stalker-pro-stop"
+echo ""
+
+exit 0

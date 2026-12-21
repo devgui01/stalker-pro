@@ -1,0 +1,43 @@
+STALKER PRO — pacote Termux
+===========================
+
+O que instala
+-------------
+  stalker-pro        roda o script ~/.stalker-pro/app.py em primeiro plano
+  stalker-pro-stop   encerra o processo e remove a notificação
+
+Instalação
+----------
+  pkg install ./stalker-pro_0.1.0_all.deb
+
+  (se pedir para aceitar dependências, responda Y)
+
+Primeiro uso
+------------
+  mkdir -p ~/.stalker-pro
+  cp /caminho/do/seu/script.py ~/.stalker-pro/app.py
+  stalker-pro
+
+  Para outro arquivo:  stalker-pro ~/outro.py
+  Para parar:          stalker-pro-stop
+
+O que este pacote NÃO faz (de propósito)
+----------------------------------------
+  - não escreve em ~/.bashrc nem em qualquer script de inicialização;
+  - não inicia sozinho ao abrir o Termux ou ligar o aparelho;
+  - não esconde o processo, a notificação ou os arquivos;
+  - não acessa nada fora de ~/.stalker-pro.
+
+Desinstalar
+-----------
+  pkg uninstall stalker-pro
+
+  Seus dados em ~/.stalker-pro continuam lá; apague com:
+  rm -rf ~/.stalker-pro
+
+Verificar o pacote
+------------------
+  dpkg-deb -I stalker-pro_0.1.0_all.deb    # metadados
+  dpkg-deb -c stalker-pro_0.1.0_all.deb    # lista de arquivos
+
+Licença: uso próprio do dono do aparelho.
