@@ -87,3 +87,32 @@ outra pessoa sem consentimento é crime no Brasil (art. 154-A do CP + LGPD).
 ## Licença
 
 Uso pessoal no próprio aparelho.
+
+## APK (captura de tela de verdade)
+
+O Termux **não** consegue capturar tela no Android moderno: `screencap` grava
+0 byte porque o app não tem permissão de ler o frame (`-d` só escolhe display;
+não existe `/dev/graphics` para ler). O caminho oficial é MediaProjection.
+
+`apk/` contém esse app, em Java puro, compilado **sem Gradle**
+(`aapt2` → `javac` → `d8` → `zipalign` → `apksigner`):
+
+    apk/app/AndroidManifest.xml
+    apk/app/java/com/devgui01/sessao/MainActivity.java
+    apk/app/java/com/devgui01/sessao/CaptureService.java
+    apk/build.sh          # compila e assina (debug key)
+
+Build (Windows/MSYS ou Linux, com JDK 17 + Android SDK build-tools 34):
+
+    bash apk/build.sh      # gera sessao.apk
+
+Instalar:
+
+    adb install -r sessao.apk
+
+Ao abrir, o app pede a autorização de captura do Android, mostra notificação
+fixa e grava PNG + `registro.jsonl` em
+`Android/data/com.devgui01.sessao/files/sessoes/`.
+
+Testado em Galaxy A23 5G (Android 14): PNG de 135 KB, 1080x2408, assinatura PNG
+válida; notificação `isForeground=true`, tipo `mediaProjection`.
