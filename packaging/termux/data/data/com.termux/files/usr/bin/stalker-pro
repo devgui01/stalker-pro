@@ -16,6 +16,13 @@ fi
 mkdir -p "$APP_DIR/logs"
 LOG="$APP_DIR/logs/$(date +%Y%m%d-%H%M%S).log"
 
+if ! command -v python >/dev/null 2>&1; then
+    echo "Python não encontrado neste Termux."
+    echo "Instale com:  pkg install python"
+    echo "(no seu caso o repositório está com índice quebrado; tente pkg update antes)"
+    exit 1
+fi
+
 # mantém a CPU acordada enquanto roda (recurso visível do Termux, nada oculto)
 if command -v termux-wake-lock >/dev/null 2>&1; then
     termux-wake-lock >/dev/null 2>&1 || true

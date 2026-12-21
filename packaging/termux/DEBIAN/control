@@ -1,10 +1,9 @@
 Package: stalker-pro
-Version: 0.1.0
+Version: 0.1.2
 Section: utils
 Priority: optional
 Architecture: all
-Depends: python
-Recommends: termux-api
+Recommends: python, termux-api
 Installed-Size: 28
 Maintainer: Kauan Silva <devgui01@users.noreply.github.com>
 Homepage: https://github.com/devgui01/stalker-pro
