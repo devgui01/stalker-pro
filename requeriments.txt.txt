@@ -1,0 +1,2 @@
+# Termux:API é instalado via pkg, não pip
+# Este arquivo é para consistência se rodar em outros ambientes
