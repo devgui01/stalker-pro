@@ -56,6 +56,9 @@ CONFIG = {
     # sai arquivo de 0 byte. Só funciona com root ou em Android antigo.
     # Deixei desligado; ligue apenas se você sabe que no seu aparelho funciona.
     'capturar_tela': False,
+    # display id para o screencap ('' = display padrão).
+    # Lista os válidos com: dumpsys SurfaceFlinger --display-id
+    'display_id': '',
     'coletar_estado': True,       # modelo, versão, memória, bateria
     'coletar_rede': False,        # SSID, IP, sinal (usa termux-api)
     'coletar_localizacao': False, # lat/lon (usa termux-api; pede permissão)
@@ -126,36 +129,66 @@ def gravar_json(caminho: Path, dados: dict) -> None:
 # ---------------------------------------------------------------------------
 # recursos — um por função, para você poder apagar o que não quer
 # ---------------------------------------------------------------------------
-def capturar_tela(sessao: Path) -> dict:
-    """Salva um PNG da tela atual.
+def capturar_tela(sessao: Path, display: str | None = None) -> dict:
+    """Tenta salvar um PNG da tela e diz exatamente por que falhou.
 
-    Só funciona com a tela LIGADA: com a tela desligada o Android entrega
-    imagem preta. Isso é do sistema, não do script.
+    O que o Android permite:
+      - root (Magisk)            -> screencap funciona;
+      - app com MediaProjection  -> precisa do diálogo de consentimento;
+      - app comum (Termux)       -> NÃO tem permissão de ler o frame.
+
+    Nesse último caso o `screencap` sai com código 0 e grava um arquivo de
+    0 byte, sem mensagem de erro. Por isso aqui a validação é pela assinatura
+    PNG (89 50 4E 47), não pelo tamanho nem pelo código de retorno.
+
+    Sobre `-d`: ele escolhe QUAL display capturar (o default no Android 14 é
+    algo como 4630946312756012673, não 0). Não é bypass de permissão.
+    `dumpsys SurfaceFlinger --display-id` lista os IDs válidos.
+
+    Sobre FLAG_SECURE: com permissão de captura, a janela protegida sai preta.
+    Isso é comportamento do sistema e nenhum parâmetro do screencap contorna.
     """
     if not tem_programa('screencap'):
         return {'ok': False, 'motivo': 'screencap indisponível'}
 
     arquivo = sessao / f'tela_{carimbo()}.png'
-    resultado = rodar(['screencap', '-p', str(arquivo)], timeout=15)
+    assinatura_png = b'\x89PNG\r\n\x1a\n'
 
-    if resultado is None or resultado.returncode != 0 or not arquivo.exists():
-        return {'ok': False, 'motivo': 'falha ao executar screencap'}
+    tentativas = []
+    if display:
+        tentativas.append(['screencap', '-d', str(display), '-p', str(arquivo)])
+    tentativas.append(['screencap', '-p', str(arquivo)])
 
-    tamanho = arquivo.stat().st_size
-    if tamanho == 0:
-        # Android 11+ bloqueia a captura para app comum: o comando "funciona"
-        # mas o PNG sai vazio. Não adianta insistir sem root/MediaProjection.
+    motivos = []
+    for comando in tentativas:
+        resultado = rodar(comando, timeout=15)
+        erro = (resultado.stderr.strip() if resultado else '') or 'sem mensagem'
+
+        if not arquivo.exists():
+            motivos.append(f'{" ".join(comando[:2])}: não criou arquivo ({erro})')
+            continue
+
+        tamanho = arquivo.stat().st_size
+        with arquivo.open('rb') as f:
+            inicio = f.read(8)
+
+        if tamanho > 0 and inicio == assinatura_png:
+            return {'ok': True, 'arquivo': arquivo.name, 'bytes': tamanho}
+
+        if tamanho == 0:
+            motivos.append(
+                'screencap gravou 0 byte: o app não tem permissão para ler o '
+                'frame (precisa de root ou MediaProjection)'
+            )
+        else:
+            motivos.append(f'{tamanho} bytes mas não é PNG ({erro})')
+
         try:
             arquivo.unlink()
         except OSError:
             pass
-        return {
-            'ok': False,
-            'motivo': 'screencap devolveu 0 byte (Android bloqueia captura '
-                      'sem MediaProjection/root)',
-        }
 
-    return {'ok': True, 'arquivo': arquivo.name, 'bytes': tamanho}
+    return {'ok': False, 'motivo': ' | '.join(motivos)}
 
 
 def coletar_estado() -> dict:
@@ -251,7 +284,7 @@ def executar_ciclo(sessao: Path, numero: int) -> None:
     registro = {'ciclo': numero, 'quando': agora().isoformat(timespec='seconds')}
 
     if CONFIG['capturar_tela']:
-        registro['tela'] = capturar_tela(sessao)
+        registro['tela'] = capturar_tela(sessao, CONFIG.get('display_id') or None)
         limpar_telas_antigas(sessao)
 
     if CONFIG['coletar_estado']:
